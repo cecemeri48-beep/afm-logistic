@@ -250,6 +250,14 @@ function initImageModals() {
       if (e.target === dirModal) dirModal.classList.add('hidden');
     });
   }
+
+  // Close modals on Escape key press
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (modal && !modal.classList.contains('hidden')) modal.classList.add('hidden');
+      if (dirModal && !dirModal.classList.contains('hidden')) dirModal.classList.add('hidden');
+    }
+  });
 }
 
 // ============================================================
@@ -296,11 +304,21 @@ function initMobileMenu() {
 
   if (menuBtn && menu) {
     menuBtn.addEventListener('click', () => {
-      menu.classList.toggle('hidden');
+      const isHidden = menu.classList.contains('hidden');
+      if (isHidden) {
+        menu.classList.remove('hidden');
+        menu.classList.add('mobile-drawer-anim');
+      } else {
+        menu.classList.add('hidden');
+        menu.classList.remove('mobile-drawer-anim');
+      }
     });
 
     links.forEach(l => {
-      l.addEventListener('click', () => menu.classList.add('hidden'));
+      l.addEventListener('click', () => {
+        menu.classList.add('hidden');
+        menu.classList.remove('mobile-drawer-anim');
+      });
     });
   }
 }
