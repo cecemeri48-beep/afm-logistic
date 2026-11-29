@@ -133,6 +133,13 @@ body {
   transform: rotate(180deg);
 }
 
+/* Mobile Body Scroll Lock when Modal is Active */
+body.modal-open {
+  overflow: hidden !important;
+  touch-action: none;
+  -webkit-overflow-scrolling: auto;
+}
+
 /* Mobile Sticky Dock with iOS Safe-Area Inset */
 .mobile-sticky-dock {
   background: rgba(255, 255, 255, 0.96);

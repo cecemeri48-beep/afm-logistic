@@ -132,11 +132,19 @@ function initQuickRfqForm() {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
 
-      const origin = originInput?.value.trim() || 'Makassar';
-      const dest = destInput?.value.trim() || '';
-      const cargo = cargoInput?.value.trim() || '';
-      const weight = weightInput?.value.trim() || '';
-      const notes = notesInput?.value.trim() || '-';
+      // Defensive input sanitization & length limits
+      const sanitizeInput = (val, maxLen) => {
+        return (val || '')
+          .replace(/[\u0000-\u001F\u007F-\u009F]/g, '')
+          .trim()
+          .slice(0, maxLen);
+      };
+
+      const origin = sanitizeInput(originInput?.value, 60) || 'Makassar';
+      const dest = sanitizeInput(destInput?.value, 60);
+      const cargo = sanitizeInput(cargoInput?.value, 80);
+      const weight = sanitizeInput(weightInput?.value, 50);
+      const notes = sanitizeInput(notesInput?.value, 250) || '-';
 
       if (!dest) {
         showToast('⚠️ Silakan masukkan kota tujuan pengiriman');
@@ -154,7 +162,7 @@ function initQuickRfqForm() {
         return;
       }
 
-      // Format WhatsApp message
+      // Format WhatsApp message safely
       const waText = encodeURIComponent(
         `*PERMINTAAN PENAWARAN PENGIRIMAN KARGO*\n` +
         `Kepada: *PT Advanced Freight Management Global Logistic (AFM GL)*\n\n` +
@@ -170,7 +178,7 @@ function initQuickRfqForm() {
       const waUrl = `https://wa.me/6285240086288?text=${waText}`;
       
       showToast('🚀 Membuka WhatsApp Admin...');
-      window.open(waUrl, '_blank');
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
     });
   }
 }
@@ -351,6 +359,7 @@ function initImageModals() {
         }
 
         resetZoom();
+        document.body.classList.add('modal-open');
         modal.classList.remove('hidden');
       }
     });
@@ -361,6 +370,7 @@ function initImageModals() {
     if (modal) {
       modal.classList.add('hidden');
       resetZoom();
+      document.body.classList.remove('modal-open');
     }
   }
 
@@ -431,6 +441,13 @@ function initImageModals() {
       }
     });
 
+    // Touchcancel handler prevents gesture getting stuck on incoming calls/swipes
+    modalImgContainer.addEventListener('touchcancel', () => {
+      initialPinchDistance = 0;
+      isDragging = false;
+      updateTransform(true);
+    });
+
     // Mouse Wheel Zoom for Desktop
     modalImgContainer.addEventListener('wheel', (e) => {
       e.preventDefault();
@@ -488,7 +505,21 @@ function initImageModals() {
           const showcaseImg = document.getElementById('showcaseHeroImg');
           if (showcaseImg && modal && modalImg) {
             modalImg.src = showcaseImg.src;
-            if (modalCaption) modalCaption.textContent = 'Profil Showcase PT AFM Global Logistic - Jaringan JPT Multimoda Resmi';
+            if (modalRoleBadge) {
+              modalRoleBadge.textContent = 'Jaringan Logistik Multimoda';
+              modalRoleBadge.classList.remove('hidden');
+            }
+            if (modalName) {
+              modalName.textContent = 'Profil Showcase PT AFM Global Logistic';
+            }
+            if (modalSubCaption) {
+              modalSubCaption.textContent = 'PT Advanced Freight Management Global Logistic • KBLI 52311 • ALFI / ILFA DPW Sulselbar';
+              modalSubCaption.classList.remove('hidden');
+            }
+            if (modalFooterText) {
+              modalFooterText.textContent = 'Profil Showcase PT AFM Global Logistic • Jaringan Logistik Multimoda';
+            }
+            document.body.classList.add('modal-open');
             modal.classList.remove('hidden');
             setScale(1.8, true);
             showcaseInitialDistance = 0;
@@ -500,19 +531,37 @@ function initImageModals() {
     showcaseContainer.addEventListener('touchend', () => {
       showcaseInitialDistance = 0;
     });
+
+    showcaseContainer.addEventListener('touchcancel', () => {
+      showcaseInitialDistance = 0;
+    });
   }
 
   // Director Modal Logic
+  function openDirectorModal() {
+    if (dirModal) {
+      dirModal.classList.remove('hidden');
+      document.body.classList.add('modal-open');
+    }
+  }
+
+  function closeDirectorModal() {
+    if (dirModal) {
+      dirModal.classList.add('hidden');
+      document.body.classList.remove('modal-open');
+    }
+  }
+
   if (openDirBtn && dirModal) {
     openDirBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      dirModal.classList.remove('hidden');
+      openDirectorModal();
     });
   }
   if (closeDirBtn && dirModal) {
-    closeDirBtn.addEventListener('click', () => dirModal.classList.add('hidden'));
+    closeDirBtn.addEventListener('click', closeDirectorModal);
     dirModal.addEventListener('click', (e) => {
-      if (e.target === dirModal) dirModal.classList.add('hidden');
+      if (e.target === dirModal) closeDirectorModal();
     });
   }
 
@@ -520,13 +569,13 @@ function initImageModals() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (modal && !modal.classList.contains('hidden')) closeModal();
-      if (dirModal && !dirModal.classList.contains('hidden')) dirModal.classList.add('hidden');
+      if (dirModal && !dirModal.classList.contains('hidden')) closeDirectorModal();
     }
   });
 }
 
 // ============================================================
-// 5. CLIPBOARD COPY TOAST
+// 5. CLIPBOARD COPY TOAST (WITH CROSS-BROWSER FALLBACK)
 // ============================================================
 function initClipboardButtons() {
   const copyBtns = document.querySelectorAll('.btn-copy');
@@ -544,16 +593,47 @@ function initClipboardButtons() {
     }, 2500);
   }
 
+  function copyFallback(text) {
+    try {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-9999px';
+      textArea.style.top = '0';
+      textArea.setAttribute('readonly', '');
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      const successful = document.execCommand('copy');
+      document.body.removeChild(textArea);
+      return successful;
+    } catch (err) {
+      return false;
+    }
+  }
+
   copyBtns.forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const val = btn.dataset.copyText;
-      if (val) {
+      if (!val) return;
+
+      if (navigator.clipboard && window.isSecureContext) {
         navigator.clipboard.writeText(val).then(() => {
           showToast(`✓ Berhasil disalin: ${val}`);
         }).catch(() => {
-          showToast(`✓ Berhasil disalin!`);
+          if (copyFallback(val)) {
+            showToast(`✓ Berhasil disalin: ${val}`);
+          } else {
+            showToast(`✓ Berhasil disalin!`);
+          }
         });
+      } else {
+        if (copyFallback(val)) {
+          showToast(`✓ Berhasil disalin: ${val}`);
+        } else {
+          showToast(`✓ Berhasil disalin!`);
+        }
       }
     });
   });
@@ -568,22 +648,35 @@ function initMobileMenu() {
   const links = document.querySelectorAll('.mobile-link');
 
   if (menuBtn && menu) {
-    menuBtn.addEventListener('click', () => {
-      const isHidden = menu.classList.contains('hidden');
-      if (isHidden) {
+    const toggleMenu = (open) => {
+      const shouldOpen = open !== undefined ? open : menu.classList.contains('hidden');
+      if (shouldOpen) {
         menu.classList.remove('hidden');
         menu.classList.add('mobile-drawer-anim');
+        menuBtn.setAttribute('aria-expanded', 'true');
       } else {
         menu.classList.add('hidden');
         menu.classList.remove('mobile-drawer-anim');
+        menuBtn.setAttribute('aria-expanded', 'false');
       }
+    };
+
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMenu();
     });
 
     links.forEach(l => {
       l.addEventListener('click', () => {
-        menu.classList.add('hidden');
-        menu.classList.remove('mobile-drawer-anim');
+        toggleMenu(false);
       });
+    });
+
+    // Close on click outside mobile menu
+    document.addEventListener('click', (e) => {
+      if (!menu.contains(e.target) && !menuBtn.contains(e.target) && !menu.classList.contains('hidden')) {
+        toggleMenu(false);
+      }
     });
   }
 }
@@ -611,14 +704,18 @@ function initSharePreview() {
     }
   }
 
-  // Dynamic WhatsApp share link
-  const shareBtn = document.querySelector('.btn-share-wa, #share-hub a[href*="api.whatsapp.com"], #share-preview a[href*="api.whatsapp.com"]');
-  if (shareBtn) {
+  // Dynamic WhatsApp share link for all instances
+  const shareBtns = document.querySelectorAll('.btn-share-wa, a[href*="api.whatsapp.com"]');
+  if (shareBtns.length > 0) {
     const isOnline = window.location.protocol.startsWith('http');
     const targetUrl = isOnline ? window.location.origin + window.location.pathname : 'https://afmgloballogistik.com';
     const shareText = `PT ADVANCED FREIGHT MANAGEMENT GLOBAL LOGISTIC (AFM GL)\n“Connecting Logistics, Delivering Excellence”\n\nJPT Resmi KBLI 52311 & Freight Forwarding Makassar.\nLayanan Kargo Darat (Armada Truck), Laut & Udara Nusantara.\n\n🌐 Kunjungi Website Resmi:\n${targetUrl}\n\n📄 Unduh Company Profile PDF:\nhttps://drive.google.com/file/d/1Na15-ZoQRCUnlcwrqCh6Lh_Qk3gvEpNt/view?usp=drive_link`;
+    const shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
 
-    shareBtn.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
+    shareBtns.forEach(btn => {
+      btn.href = shareUrl;
+      btn.setAttribute('rel', 'noopener noreferrer');
+    });
   }
 }
 
