@@ -211,6 +211,10 @@ function initImageModals() {
   const modalImg = document.getElementById('modalImage');
   const modalImgContainer = document.getElementById('modalImageContainer');
   const modalCaption = document.getElementById('modalCaption');
+  const modalName = document.getElementById('modalName');
+  const modalRoleBadge = document.getElementById('modalRoleBadge');
+  const modalSubCaption = document.getElementById('modalSubCaption');
+  const modalFooterText = document.getElementById('modalFooterText');
   const closeModalBtn = document.getElementById('closeImageModal');
   const zoomInBtn = document.getElementById('modalZoomIn');
   const zoomOutBtn = document.getElementById('modalZoomOut');
@@ -304,10 +308,48 @@ function initImageModals() {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const src = btn.dataset.imageSrc;
+      const title = btn.dataset.imageTitle;
+      const role = btn.dataset.imageRole;
       const caption = btn.dataset.imageCaption || 'Dokumen Resmi PT AFM GL';
+
       if (modal && modalImg) {
         modalImg.src = src;
-        if (modalCaption) modalCaption.textContent = caption;
+
+        if (modalRoleBadge) {
+          if (role) {
+            modalRoleBadge.textContent = role;
+            modalRoleBadge.classList.remove('hidden');
+          } else {
+            modalRoleBadge.classList.add('hidden');
+          }
+        }
+
+        if (modalName) {
+          modalName.textContent = title || caption;
+        }
+
+        if (modalSubCaption) {
+          if (title && caption && caption !== title) {
+            modalSubCaption.textContent = caption;
+            modalSubCaption.classList.remove('hidden');
+          } else if (role) {
+            modalSubCaption.textContent = 'PT Advanced Freight Management Global Logistic';
+            modalSubCaption.classList.remove('hidden');
+          } else {
+            modalSubCaption.classList.add('hidden');
+          }
+        }
+
+        if (modalCaption) {
+          modalCaption.textContent = title || caption;
+        }
+
+        if (modalFooterText) {
+          modalFooterText.textContent = (title && role)
+            ? `${title} • ${role}`
+            : (title || caption);
+        }
+
         resetZoom();
         modal.classList.remove('hidden');
       }
