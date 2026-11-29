@@ -337,11 +337,16 @@ function initImageModals() {
         }
 
         if (modalSubCaption) {
-          if (title && caption && caption !== title) {
-            modalSubCaption.textContent = caption;
+          let cleanSubCaption = caption || '';
+          // Strip duplicate name from subcaption if present
+          if (title && cleanSubCaption.includes(title)) {
+            cleanSubCaption = cleanSubCaption.replace(title, '').replace(/^\s*[—–-]\s*/, '').trim();
+          }
+          if (cleanSubCaption && cleanSubCaption !== title) {
+            modalSubCaption.textContent = cleanSubCaption;
             modalSubCaption.classList.remove('hidden');
           } else if (role) {
-            modalSubCaption.textContent = 'PT Advanced Freight Management Global Logistic';
+            modalSubCaption.textContent = `${role} • PT Advanced Freight Management Global Logistic`;
             modalSubCaption.classList.remove('hidden');
           } else {
             modalSubCaption.classList.add('hidden');
@@ -353,9 +358,8 @@ function initImageModals() {
         }
 
         if (modalFooterText) {
-          modalFooterText.textContent = (title && role)
-            ? `${title} • ${role}`
-            : (title || caption);
+          // Never repeat the person's name in footer; show company identity
+          modalFooterText.textContent = 'PT Advanced Freight Management Global Logistic';
         }
 
         resetZoom();
