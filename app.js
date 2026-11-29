@@ -204,13 +204,18 @@ function initInternalAccordions() {
 }
 
 // ============================================================
-// 4. IMAGE ZOOM & DIRECTOR MODAL
+// 4. IMAGE ZOOM & PINCH-TO-ZOOM ENGINE
 // ============================================================
 function initImageModals() {
   const modal = document.getElementById('imageModal');
   const modalImg = document.getElementById('modalImage');
+  const modalImgContainer = document.getElementById('modalImageContainer');
   const modalCaption = document.getElementById('modalCaption');
   const closeModalBtn = document.getElementById('closeImageModal');
+  const zoomInBtn = document.getElementById('modalZoomIn');
+  const zoomOutBtn = document.getElementById('modalZoomOut');
+  const zoomResetBtn = document.getElementById('modalZoomReset');
+  const zoomLevelBadge = document.getElementById('modalZoomLevel');
   const triggers = document.querySelectorAll('.open-image-modal');
 
   // Director Message Modal
@@ -218,6 +223,83 @@ function initImageModals() {
   const openDirBtn = document.getElementById('openDirectorModalBtn');
   const closeDirBtn = document.getElementById('closeDirectorModal');
 
+  // Pinch & Pan State Variables
+  let scale = 1;
+  let posX = 0;
+  let posY = 0;
+  let isDragging = false;
+  let startX = 0;
+  let startY = 0;
+  let initialPinchDistance = 0;
+  let initialScale = 1;
+  let lastTapTime = 0;
+
+  function updateTransform(withTransition = true) {
+    if (!modalImg) return;
+    if (withTransition) {
+      modalImg.classList.remove('is-dragging');
+    } else {
+      modalImg.classList.add('is-dragging');
+    }
+
+    // Clamp coordinates to prevent image from escaping viewport
+    const maxTranslateX = Math.max(0, (scale - 1) * 220);
+    const maxTranslateY = Math.max(0, (scale - 1) * 220);
+    if (scale <= 1) {
+      posX = 0;
+      posY = 0;
+    } else {
+      posX = Math.min(Math.max(posX, -maxTranslateX), maxTranslateX);
+      posY = Math.min(Math.max(posY, -maxTranslateY), maxTranslateY);
+    }
+
+    modalImg.style.transform = `scale(${scale}) translate(${posX / scale}px, ${posY / scale}px)`;
+    if (zoomLevelBadge) {
+      zoomLevelBadge.textContent = `${Math.round(scale * 100)}%`;
+    }
+  }
+
+  function resetZoom() {
+    scale = 1;
+    posX = 0;
+    posY = 0;
+    isDragging = false;
+    initialPinchDistance = 0;
+    updateTransform(true);
+  }
+
+  function setScale(newScale, withTransition = true) {
+    scale = Math.min(Math.max(1, newScale), 4);
+    if (scale === 1) {
+      posX = 0;
+      posY = 0;
+    }
+    updateTransform(withTransition);
+  }
+
+  // Zoom Button Controls
+  if (zoomInBtn) {
+    zoomInBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setScale(scale + 0.5, true);
+    });
+  }
+
+  if (zoomOutBtn) {
+    zoomOutBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setScale(scale - 0.5, true);
+    });
+  }
+
+  if (zoomResetBtn) {
+    zoomResetBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      resetZoom();
+    });
+  }
+
+  // Open Modal Handler
   triggers.forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -226,18 +308,159 @@ function initImageModals() {
       if (modal && modalImg) {
         modalImg.src = src;
         if (modalCaption) modalCaption.textContent = caption;
+        resetZoom();
         modal.classList.remove('hidden');
       }
     });
   });
 
+  // Close Modal Handler
+  function closeModal() {
+    if (modal) {
+      modal.classList.add('hidden');
+      resetZoom();
+    }
+  }
+
   if (closeModalBtn && modal) {
-    closeModalBtn.addEventListener('click', () => modal.classList.add('hidden'));
+    closeModalBtn.addEventListener('click', closeModal);
     modal.addEventListener('click', (e) => {
-      if (e.target === modal) modal.classList.add('hidden');
+      if (e.target === modal) closeModal();
     });
   }
 
+  // Touch Pinch & Pan Gestures (Fungsi Cubit Zoom di Modal)
+  if (modalImgContainer) {
+    modalImgContainer.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        // Pinch start
+        initialPinchDistance = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        initialScale = scale;
+      } else if (e.touches.length === 1) {
+        // Double-tap detection: toggle between 1x and 2.5x
+        const now = Date.now();
+        if (now - lastTapTime < 300) {
+          if (scale > 1.2) {
+            resetZoom();
+          } else {
+            setScale(2.5, true);
+          }
+          lastTapTime = 0;
+          return;
+        }
+        lastTapTime = now;
+
+        // Single touch pan if zoomed in
+        if (scale > 1) {
+          isDragging = true;
+          startX = e.touches[0].clientX - posX;
+          startY = e.touches[0].clientY - posY;
+        }
+      }
+    }, { passive: false });
+
+    modalImgContainer.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && initialPinchDistance > 0) {
+        e.preventDefault();
+        const currentDistance = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const factor = currentDistance / initialPinchDistance;
+        setScale(initialScale * factor, false);
+      } else if (e.touches.length === 1 && isDragging && scale > 1) {
+        e.preventDefault();
+        posX = e.touches[0].clientX - startX;
+        posY = e.touches[0].clientY - startY;
+        updateTransform(false);
+      }
+    }, { passive: false });
+
+    modalImgContainer.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) {
+        initialPinchDistance = 0;
+      }
+      if (e.touches.length === 0) {
+        isDragging = false;
+        updateTransform(true);
+      }
+    });
+
+    // Mouse Wheel Zoom for Desktop
+    modalImgContainer.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.3 : -0.3;
+      setScale(scale + delta, true);
+    }, { passive: false });
+
+    // Mouse Drag to Pan when zoomed in (Desktop)
+    modalImgContainer.addEventListener('mousedown', (e) => {
+      if (scale > 1) {
+        isDragging = true;
+        startX = e.clientX - posX;
+        startY = e.clientY - posY;
+        updateTransform(false);
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (isDragging && scale > 1) {
+        posX = e.clientX - startX;
+        posY = e.clientY - startY;
+        updateTransform(false);
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (isDragging) {
+        isDragging = false;
+        updateTransform(true);
+      }
+    });
+  }
+
+  // Direct Pinch on Homepage Showcase Card
+  const showcaseContainer = document.getElementById('showcaseContainer');
+  if (showcaseContainer) {
+    let showcaseInitialDistance = 0;
+    showcaseContainer.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        showcaseInitialDistance = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    showcaseContainer.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && showcaseInitialDistance > 0) {
+        const currentDistance = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        // If user pinches out on homepage showcase, trigger full modal zoom!
+        if (currentDistance - showcaseInitialDistance > 25) {
+          const showcaseImg = document.getElementById('showcaseHeroImg');
+          if (showcaseImg && modal && modalImg) {
+            modalImg.src = showcaseImg.src;
+            if (modalCaption) modalCaption.textContent = 'Profil Showcase PT AFM Global Logistic - Jaringan JPT Multimoda Resmi';
+            modal.classList.remove('hidden');
+            setScale(1.8, true);
+            showcaseInitialDistance = 0;
+          }
+        }
+      }
+    }, { passive: true });
+
+    showcaseContainer.addEventListener('touchend', () => {
+      showcaseInitialDistance = 0;
+    });
+  }
+
+  // Director Modal Logic
   if (openDirBtn && dirModal) {
     openDirBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -254,7 +477,7 @@ function initImageModals() {
   // Close modals on Escape key press
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (modal && !modal.classList.contains('hidden')) modal.classList.add('hidden');
+      if (modal && !modal.classList.contains('hidden')) closeModal();
       if (dirModal && !dirModal.classList.contains('hidden')) dirModal.classList.add('hidden');
     }
   });

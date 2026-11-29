@@ -164,6 +164,24 @@ button, .quick-dest-chip, .roll-trigger, .accordion-header {
   transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
+/* Modal Pinch & Pan Styles */
+#modalImage {
+  transition: transform 0.15s cubic-bezier(0.2, 0, 0.2, 1);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+#modalImage.is-dragging {
+  cursor: grabbing !important;
+  transition: none !important;
+}
+
+#modalImageContainer {
+  touch-action: none;
+  user-select: none;
+}
+
 button:active:not(:disabled), 
 .btn-touch-active:active {
   transform: scale(0.97);

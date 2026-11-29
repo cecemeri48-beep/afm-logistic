@@ -236,9 +236,9 @@
         <div class="lg:col-span-6">
           <div class="bg-white p-2.5 sm:p-3.5 rounded-3xl border border-slate-200 shadow-md shadow-slate-100/80">
             
-            <!-- Image Card Wrapper with Modal Zoom -->
-            <div class="relative overflow-hidden rounded-2xl bg-navy-dark group">
-              <img src="assets/images/profile-pt-showcase.jpg" alt="Profil Visual PT AFM Global Logistic - Multimodal Network" class="w-full aspect-[4/3] sm:aspect-[3/2] object-cover rounded-2xl group-hover:scale-[1.02] transition duration-500 cursor-pointer open-image-modal" data-image-src="assets/images/profile-pt-showcase.jpg" data-image-caption="Profil Showcase PT AFM Global Logistic - Jaringan JPT Multimoda Resmi">
+            <!-- Image Card Wrapper with Modal Zoom & Pinch Support -->
+            <div id="showcaseContainer" class="relative overflow-hidden rounded-2xl bg-navy-dark group showcase-pinch-container">
+              <img id="showcaseHeroImg" src="assets/images/profile-pt-showcase.jpg" alt="Profil Visual PT AFM Global Logistic - Multimodal Network" class="w-full aspect-[4/3] sm:aspect-[3/2] object-cover rounded-2xl group-hover:scale-[1.02] transition duration-500 cursor-pointer open-image-modal" data-image-src="assets/images/profile-pt-showcase.jpg" data-image-caption="Profil Showcase PT AFM Global Logistic - Jaringan JPT Multimoda Resmi">
 
               <!-- Floating Modern Glassmorphic Top Pill (Mobile-Fit) -->
               <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-navy-dark/85 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold shadow-sm">
@@ -252,9 +252,9 @@
               </div>
 
               <!-- Subtle Zoom Prompt on Bottom Right -->
-              <div class="absolute bottom-2.5 right-2.5 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-sm text-white text-[10px] flex items-center gap-1 pointer-events-none opacity-80 group-hover:opacity-100 transition">
-                <svg class="w-3 h-3 text-gold-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
-                <span>Ketuk untuk Zoom</span>
+              <div class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-sm text-white text-[10px] flex items-center gap-1.5 pointer-events-none opacity-85 group-hover:opacity-100 transition shadow-sm">
+                <svg class="w-3.5 h-3.5 text-gold-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
+                <span class="font-medium">Ketuk / Cubit Zoom</span>
               </div>
             </div>
 
@@ -1426,17 +1426,36 @@
     Berhasil disalin!
   </div>
 
-  <!-- IMAGE ZOOM MODAL (FOR LEGAL DOCS & SCANS) -->
-  <div id="imageModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl border border-slate-200 relative max-h-[90vh] flex flex-col">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-200 shrink-0">
-        <h4 id="modalCaption" class="text-xs sm:text-sm font-bold text-navy-primary">Pratinjau Dokumen</h4>
-        <button id="closeImageModal" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-        </button>
+  <!-- IMAGE ZOOM MODAL (WITH PINCH-TO-ZOOM & PAN) -->
+  <div id="imageModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-3 sm:p-4 shadow-2xl border border-slate-200 relative max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200 shrink-0 gap-2">
+        <h4 id="modalCaption" class="text-xs sm:text-sm font-bold text-navy-primary truncate flex-1">Pratinjau Dokumen</h4>
+        
+        <!-- Zoom Controls -->
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="modalZoomOut" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-primary border border-slate-200 flex items-center justify-center text-xs font-bold transition active:scale-95 cursor-pointer" title="Perkecil (-)">−</button>
+          <span id="modalZoomLevel" class="text-[10px] sm:text-xs font-mono font-bold text-slate-600 px-1.5 min-w-[38px] text-center">100%</span>
+          <button id="modalZoomIn" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-primary border border-slate-200 flex items-center justify-center text-xs font-bold transition active:scale-95 cursor-pointer" title="Perbesar (+)">+</button>
+          <button id="modalZoomReset" class="px-2 h-7 sm:h-8 rounded-lg bg-amber-50 hover:bg-amber-100 text-gold-accent border border-amber-300 text-[10px] sm:text-xs font-bold transition active:scale-95 cursor-pointer" title="Reset Zoom">Reset</button>
+          <button id="closeImageModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 ml-1 transition cursor-pointer" title="Tutup (Esc)">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+          </button>
+        </div>
       </div>
-      <div class="overflow-auto py-3 flex items-center justify-center">
-        <img id="modalImage" src="" alt="Pratinjau Dokumen" class="max-h-[70vh] w-auto object-contain rounded-lg border border-slate-200">
+
+      <!-- Touch Pinch & Pan Image Container -->
+      <div id="modalImageContainer" class="overflow-hidden py-2 flex-1 flex items-center justify-center relative touch-none select-none min-h-[280px] bg-slate-50/50 rounded-xl my-1 border border-slate-100">
+        <img id="modalImage" src="" alt="Pratinjau Dokumen" class="max-h-[68vh] w-auto object-contain rounded-lg border border-slate-200/80 cursor-grab origin-center will-change-transform transition-transform duration-75">
+      </div>
+
+      <!-- Pinch / Double Tap Hint Bar on Mobile -->
+      <div class="pt-2 border-t border-slate-100 text-[10px] sm:text-xs text-slate-500 flex items-center justify-between">
+        <span class="flex items-center gap-1.5 text-navy-primary font-medium">
+          <svg class="w-3.5 h-3.5 text-gold-accent shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
+          <span><strong>Cubit (Pinch)</strong> untuk zoom • <strong>Geser</strong> untuk navigasi • <strong>Ketuk 2x</strong> untuk toggle</span>
+        </span>
+        <span class="hidden sm:inline text-slate-400">Roda mouse / klik tombol zoom</span>
       </div>
     </div>
   </div>
